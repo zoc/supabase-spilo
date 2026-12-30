@@ -182,7 +182,7 @@ the `auth` schema exists; the reconcile phase runs every time.
 | `10-init-scripts` | upstream, vendored | the four init-scripts plus `webhooks`/`jwt`/`roles` from the monorepo's `docker/` |
 | `15-local` | this repo | sets `supabase_admin`'s password — upstream's `roles.sql` never does, because in Supabase's image it is the initdb superuser and already has one |
 | `20-migrations` | upstream, vendored | the dbmate migration set, minus `demote-postgres` |
-| `40-reconcile` | this repo | **runs every time**, not just at bootstrap: revokes the `PUBLIC` grants on Spilo's `pg_stat_*` views and keeps its log objects out of `public` |
+| `40-reconcile` | this repo | **runs every time**, not just at bootstrap: revokes the `PUBLIC` grants on Spilo's `pg_stat_*` views, keeps its log objects out of `public`, and revokes `PUBLIC`'s `TRIGGER`, `REFERENCES` and `TRUNCATE` on pg_net's tables |
 
 There is an ordering trap worth knowing: `20250312095419` re-owns `pgbouncer.get_auth`, but the migration that
 *creates* it is `20250417190610` — a month later. On a fresh database the March one runs first, so `00-pre-init`

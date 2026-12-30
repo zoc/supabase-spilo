@@ -126,6 +126,11 @@ if [ \"\$(q \"select count(*) from pg_class where relname='pg_stat_statements' a
   check 'anon cannot read pg_stat_statements' \"\$(q \"select has_table_privilege('anon','public.pg_stat_statements','SELECT')::text\")\" false
 fi
 
+# 40-reconcile: a trigger on pg_net's queue would run as the worker, a superuser.
+# INSERT must survive, or net.http_get() stops working for the API roles.
+check 'anon cannot add triggers to pg_net' \"\$(q \"select bool_or(has_table_privilege('anon',oid,'TRIGGER'))::text from pg_class where relnamespace='net'::regnamespace and relkind in ('r','p')\")\" false
+check 'anon can still queue pg_net requests' \"\$(q \"select has_table_privilege('anon','net.http_request_queue','INSERT')::text\")\" true
+
 # The reconcile phase must pull Spilo's log objects out of public -- that is
 # what stops 17 of Spilo's internals appearing as if they were user tables.
 check 'spilo logs gone from public' \"\$(q \"select count(*) from pg_class where relnamespace='public'::regnamespace and (relname ~ '^postgres_log(_[0-9]+)*\$' or relname ~ '^failed_authentication(_[0-9]+)*\$')\")\" 0
